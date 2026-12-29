@@ -1,0 +1,37 @@
+name: Aktualizacja Raportu Manchester United
+
+on:
+  workflow_dispatch: # Uruchamianie ręczne przyciskiem w zakładce Actions
+  schedule:
+    - cron: '0 8 * * 1' # Automatycznie w każdy poniedziałek o 8:00 UTC
+
+permissions:
+  contents: write # Pozwala akcji zapisywać wygenerowane pliki w repozytorium
+
+jobs:
+  build-report:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Pobranie repozytorium
+        uses: actions/checkout@v4
+
+      - name: Konfiguracja Pythona
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Instalacja zależności
+        run: pip install -r requirements.txt
+
+      - name: Uruchomienie analizy (Python + SQL + Gemini)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python main.py
+
+      - name: Zapisanie wyników w repozytorium
+        run: |
+          git config --local user.email "github-actions[bot]@https://github.com"
+          git config --local user.name "github-actions[bot]"
+          git add RAPORT_TRENERSKI.md data/
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Aktualizacja raportu i danych meczowych" && git push)
